@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>World Cup 2026 Stadiums – Transport Map</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+<style>
+html, body {
+  margin: 0;
+  height: 100%;
+  font-family: Arial, sans-serif;
+}
+
+header {
+  background: #1a73e8;
+  color: white;
+  padding: 10px;
+  text-align: center;
+}
+
+header select {
+  margin-top: 6px;
+  padding: 6px;
+}
+
+#map {
+  height: 60vh;
+}
+
+#list {
+  height: 40vh;
+  overflow-y: auto;
+  border-top: 1px solid #ddd;
+}
+
+.stadium {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  cursor: pointer;
+}
+
+.stadium:hover {
+  background: #f0f7ff;
+}
+
+a {
+  color: #1a73e8;
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+@media (min-width: 768px) {
+  #map { height: 65vh; }
+  #list { height: 35vh; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h2 id="title"></h2>
+  <small id="subtitle"></small><br>
+
+  <select onchange="changeLanguage(this.value)">
+    <option value="en">English</option>
+    <option value="sr">Srpski</option>
+    <option value="es">Español</option>
+  </select>
+</header>
+
+<div id="map"></div>
+<div id="list"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+const translations = {
+  en: {
+    title: "World Cup 2026 Stadiums",
+    subtitle: "Legal transport & mobility information",
+    gettingThere: "Getting there legally",
+    metro: "Metro / Subway nearby",
+    bus: "Bus routes nearby",
+    walk: "Walking route",
+    bike: "Bike rental"
+  },
+  sr: {
+    title: "Stadioni Svetskog Prvenstva 2026",
+    subtitle: "Legalne informacije o prevozu",
+    gettingThere: "Kako stići (legalno)",
+    metro: "Metro / Gradski voz",
+    bus: "Autobuske linije",
+    walk: "Pešačka ruta",
+    bike: "Iznajmljivanje bicikla"
+  },
+  es: {
+    title: "Estadios del Mundial 2026",
+    subtitle: "Información legal de transporte",
+    gettingThere: "Cómo llegar legalmente",
+    metro: "Metro / Subte",
+    bus: "Rutas de autobús",
+    walk: "Ruta a pie",
+    bike: "Alquiler de bicicletas"
+  }
+};
+
+let currentLang = "en";
+
+const stadiums = [
+  { name: "MetLife Stadium", city: "New Jersey, USA", lat: 40.8135, lng: -74.0745 },
+  { name: "SoFi Stadium", city: "Los Angeles, USA", lat: 33.9535, lng: -118.3392 },
+  { name: "AT&T Stadium", city: "Dallas, USA", lat: 32.7473, lng: -97.0945 },
+  { name: "Mercedes-Benz Stadium", city: "Atlanta, USA", lat: 33.7554, lng: -84.4010 },
+  { name: "NRG Stadium", city: "Houston, USA", lat: 29.6847, lng: -95.4107 },
+  { name: "Estadio Azteca", city: "Mexico City, Mexico", lat: 19.3029, lng: -99.1505 },
+  { name: "BC Place", city: "Vancouver, Canada", lat: 49.2768, lng: -123.1118 },
+  { name: "BMO Field", city: "Toronto, Canada", lat: 43.6332, lng: -79.4186 }
+];
+
+const map = L.map("map").setView([39, -98], 4);
+
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  attribution: "© OpenStreetMap"
+}).addTo(map);
+
+let markers = [];
+
+function transportLinks(lat, lng) {
+  const t = translations[currentLang];
+  const base = "https://www.google.com/maps/search/?api=1";
+
+  return `
+    <ul>
+      <li>🚇 <a href="${base}&query=metro+near+${lat},${lng}" target="_blank">${t.metro}</a></li>
+      <li>🚌 <a href="${base}&query=bus+station+near+${lat},${lng}" target="_blank">${t.bus}</a></li>
+      <li>🚶 <a href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=walking" target="_blank">${t.walk}</a></li>
+      <li>🚲 <a href="${base}&query=bike+rental+near+${lat},${lng}" target="_blank">${t.bike}</a></li>
+    </ul>
+  `;
+}
+
+function render() {
+  const t = translations[currentLang];
+
+  document.getElementById("title").innerText = t.title;
+  document.getElementById("subtitle").innerText = t.subtitle;
+  document.getElementById("list").innerHTML = "";
+
+  markers.forEach(m => map.removeLayer(m));
+  markers = [];
+
+  stadiums.forEach(s => {
+    const popup = `
+      <b>${s.name}</b><br>
+      ${s.city}<br><br>
+      <b>${t.gettingThere}:</b>
+      ${transportLinks(s.lat, s.lng)}
+    `;
+
+    const marker = L.marker([s.lat, s.lng]).addTo(map);
+    marker.bindPopup(popup);
+    markers.push(marker);
+
+    const div = document.createElement("div");
+    div.className = "stadium";
+    div.innerHTML = `<b>${s.name}</b><br>${s.city}`;
+    div.onclick = () => {
+      map.setView([s.lat, s.lng], 14);
+      marker.openPopup();
+    };
+
+    document.getElementById("list").appendChild(div);
+  });
+
+  const group = new L.featureGroup(markers);
+  map.fitBounds(group.getBounds().pad(0.2));
+}
+
+function changeLanguage(lang) {
+  currentLang = lang;
+  render();
+}
+
+render();
+</script>
+
+</body>
+</html>
